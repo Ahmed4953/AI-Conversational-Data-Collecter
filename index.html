@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strategy Platform</title>
+    <script>
+      (function() {
+        function safetyPatch() {
+          try {
+            // Some environments (like specific iFrames) have window.fetch as a read-only getter
+            // which causes certain libraries (like protobufjs or old polyfills) to crash.
+            var target = window;
+            var desc = Object.getOwnPropertyDescriptor(target, 'fetch');
+            
+            if (!desc || !desc.configurable) {
+              target = Window.prototype;
+              desc = Object.getOwnPropertyDescriptor(target, 'fetch');
+            }
+
+            if (desc && desc.configurable) {
+              var originalFetch = window.fetch;
+              Object.defineProperty(window, 'fetch', {
+                get: function() { return originalFetch; },
+                set: function(v) { 
+                  console.warn('Strategy Platform: Intercepted attempt to redefine window.fetch.');
+                },
+                configurable: true,
+                enumerable: true
+              });
+            }
+          } catch (e) {
+            console.warn('Strategy Platform: Could not patch fetch. Stability may be affected in this environment.');
+          }
+          window.global = window;
+          window.globalThis = window;
+        }
+        safetyPatch();
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
